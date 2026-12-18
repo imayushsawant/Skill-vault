@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { api, errorMessage } from './api'
-import type { ImportFields, ImportFile, ImportPreview, ImportResult, ImportScan } from './api'
+import { errorMessage } from './api'
+import type { ImportFields, ImportFile, ImportPreview, ImportResult, ImportScan, VaultApi } from './api'
 
-export function GitHubImport({ onImported }: { onImported: () => void }) {
+export function GitHubImport({ vaultApi, onImported }: { vaultApi: Pick<VaultApi, 'scan' | 'preview' | 'import'>; onImported: () => void }) {
   const [repositoryUrl, setRepositoryUrl] = useState('')
   const [scan, setScan] = useState<ImportScan | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
@@ -19,13 +19,13 @@ export function GitHubImport({ onImported }: { onImported: () => void }) {
     if (!previewFile?.token) return
     const controller = new AbortController()
     const path = previewFile.path
-    api.preview(previewFile.token, controller.signal).then((data) => {
+    vaultApi.preview(previewFile.token, controller.signal).then((data) => {
       if (!controller.signal.aborted) setPreview({ path, data })
     }, (failure) => {
       if (!controller.signal.aborted) setPreview({ path, error: errorMessage(failure) })
     })
     return () => controller.abort()
-  }, [previewFile])
+  }, [previewFile, vaultApi])
 
   async function scanRepository(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -39,7 +39,7 @@ export function GitHubImport({ onImported }: { onImported: () => void }) {
     setOutcomes({})
     setBusy('scan')
     try {
-      setScan(await api.scan(repositoryUrl.trim()))
+      setScan(await vaultApi.scan(repositoryUrl.trim()))
     } catch (failure) {
       setError(errorMessage(failure))
     } finally {
@@ -69,7 +69,7 @@ export function GitHubImport({ onImported }: { onImported: () => void }) {
     try {
       for (let offset = 0; offset < pending.length; offset += 25) {
         const batch = pending.slice(offset, offset + 25)
-        const { results } = await api.import(batch.map(({ path, token }) => ({
+        const { results } = await vaultApi.import(batch.map(({ path, token }) => ({
           token,
           name: drafts[path]?.name?.trim() || undefined,
           description: drafts[path]?.description,

@@ -1,11 +1,11 @@
 import { fileURLToPath } from 'node:url'
 import { toNodeHandler } from 'better-auth/node'
 import express from 'express'
-import { requireOwner } from './auth.js'
+import { requireVaultAccount } from './auth.js'
 import { createImportRouter } from './routes/imports.js'
 import { createSkillRouter } from './routes/skills.js'
 
-export function createApp({ auth, ownerEmail, Skill, Repository, importSecret, github }) {
+export function createApp({ auth, ownerEmail, judgeEmail, Skill, Repository, importSecret, github }) {
   const app = express()
   app.disable('x-powered-by')
   app.all('/api/auth/*splat', toNodeHandler(auth))
@@ -14,7 +14,7 @@ export function createApp({ auth, ownerEmail, Skill, Repository, importSecret, g
     response.json({ status: 'ok' })
   })
 
-  const authorize = requireOwner(auth, ownerEmail)
+  const authorize = requireVaultAccount(auth, { ownerEmail, judgeEmail })
   app.use('/api/skills', createSkillRouter(Skill, authorize))
   app.use('/api/imports/github', createImportRouter({ Skill, Repository, authorize, secret: importSecret, github }))
   app.use('/api', (_request, response) => response.status(404).json({ error: 'API route not found.' }))

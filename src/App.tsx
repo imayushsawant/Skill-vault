@@ -1,6 +1,6 @@
-import { useCallback, useDeferredValue, useEffect, useState } from 'react'
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import { api, ApiError, categories, errorMessage, statusLabels } from './api'
+import { api, ApiError, categories, createVaultApi, errorMessage, statusLabels } from './api'
 import type { Skill, SkillList, SkillStatus, User } from './api'
 import { GitHubImport } from './GitHubImport'
 import { downloadMarkdown } from './markdown'
@@ -40,7 +40,6 @@ function SignIn({ onSignIn }: { onSignIn: (user: User) => void }) {
       <Brand />
       <section className="panel auth-panel">
         <h1>Sign in</h1>
-        <p className="muted">Use the owner account to open your skill library.</p>
         <form onSubmit={submit}>
           <label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="username" required /></label>
           <label>Password<input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" required /></label>
@@ -112,6 +111,7 @@ function SkillDetail({ skill, onEdit, onDelete }: { skill: Skill; onEdit: () => 
 }
 
 function Library({ user, onSignedOut }: { user: User; onSignedOut: () => void }) {
+  const vaultApi = useMemo(() => createVaultApi(user.id), [user.id])
   const [view, setView] = useState<View>({ kind: 'library' })
   const [search, setSearch] = useState('')
   const deferredSearch = useDeferredValue(search)
@@ -133,28 +133,28 @@ function Library({ user, onSignedOut }: { user: User; onSignedOut: () => void })
 
   useEffect(() => {
     const controller = new AbortController()
-    api.skills(query, controller.signal).then((data) => {
+    vaultApi.skills(query, controller.signal).then((data) => {
       if (!controller.signal.aborted) setList({ key: listKey, data })
     }, (failure) => {
       if (controller.signal.aborted) return
-      if (failure instanceof ApiError && failure.status === 401) onSignedOut()
+      if (failure instanceof ApiError && [401, 403, 409].includes(failure.status)) onSignedOut()
       else setList({ key: listKey, error: errorMessage(failure) })
     })
     return () => controller.abort()
-  }, [query, listKey, onSignedOut])
+  }, [query, listKey, onSignedOut, vaultApi])
 
   useEffect(() => {
     if (!detailId) return
     const controller = new AbortController()
-    api.skill(detailId, controller.signal).then((skill) => {
+    vaultApi.skill(detailId, controller.signal).then((skill) => {
       if (!controller.signal.aborted) setDetail({ id: detailId, skill })
     }, (failure) => {
       if (controller.signal.aborted) return
-      if (failure instanceof ApiError && failure.status === 401) onSignedOut()
+      if (failure instanceof ApiError && [401, 403, 409].includes(failure.status)) onSignedOut()
       else setDetail({ id: detailId, error: errorMessage(failure) })
     })
     return () => controller.abort()
-  }, [detailId, detailRetry, onSignedOut])
+  }, [detailId, detailRetry, onSignedOut, vaultApi])
 
   useEffect(() => {
     document.getElementById('view-title')?.focus()
@@ -234,14 +234,14 @@ function Library({ user, onSignedOut }: { user: User; onSignedOut: () => void })
           </div>)}
         </>}
 
-        {view.kind === 'new' && <SkillForm choices={[...availableCategories.values()]} onSaved={saved} onCancel={toLibrary} />}
-        {view.kind === 'edit' && <SkillForm key={view.skill.id} skill={view.skill} choices={[...availableCategories.values()]} onSaved={saved} onCancel={() => setView({ kind: 'detail', id: view.skill.id })} />}
-        {view.kind === 'import' && <GitHubImport onImported={refresh} />}
+        {view.kind === 'new' && <SkillForm vaultApi={vaultApi} choices={[...availableCategories.values()]} onSaved={saved} onCancel={toLibrary} />}
+        {view.kind === 'edit' && <SkillForm key={view.skill.id} vaultApi={vaultApi} skill={view.skill} choices={[...availableCategories.values()]} onSaved={saved} onCancel={() => setView({ kind: 'detail', id: view.skill.id })} />}
+        {view.kind === 'import' && <GitHubImport vaultApi={vaultApi} onImported={refresh} />}
         {view.kind === 'detail' && <>
           {!currentDetail && <p className="panel empty-state" role="status">Loading skill…</p>}
           {currentDetail?.error && <div className="panel empty-state"><p role="alert">{currentDetail.error}</p><button type="button" className="button secondary" onClick={() => { setDetail(null); setDetailRetry((current) => current + 1) }}>Retry</button></div>}
           {currentDetail?.skill && <SkillDetail key={currentDetail.skill.id} skill={currentDetail.skill} onEdit={() => setView({ kind: 'edit', skill: currentDetail.skill! })} onDelete={async () => {
-            await api.delete(view.id)
+            await vaultApi.delete(view.id)
             toLibrary()
             refresh()
           }} />}
@@ -256,6 +256,7 @@ export default function App() {
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
   const onSignedOut = useCallback(() => setUser(null), [])
+  const accountId = user?.id
 
   useEffect(() => {
     const controller = new AbortController()
@@ -267,11 +268,30 @@ export default function App() {
     return () => controller.abort()
   }, [attempt])
 
+  useEffect(() => {
+    if (!accountId) return
+    let controller: AbortController | undefined
+    function checkAccount() {
+      controller?.abort()
+      const check = new AbortController()
+      controller = check
+      api.session(check.signal).then((session) => {
+        if (check.signal.aborted || session?.user.id === accountId) return
+        setUser((current) => current?.id === accountId ? session?.user ?? null : current)
+      }, () => { /* Keep the open vault if the server is temporarily unreachable. */ })
+    }
+    window.addEventListener('focus', checkAccount)
+    return () => {
+      window.removeEventListener('focus', checkAccount)
+      controller?.abort()
+    }
+  }, [accountId])
+
   if (user === undefined) {
     return <main className="auth-page"><Brand /><section className="panel auth-panel">
       {error ? <><p role="alert">{error}</p><button className="button secondary" type="button" onClick={() => { setError(''); setAttempt((value) => value + 1) }}>Retry</button></> : <p role="status">Opening Skill Vault…</p>}
     </section></main>
   }
   if (!user) return <SignIn onSignIn={setUser} />
-  return <Library user={user} onSignedOut={onSignedOut} />
+  return <Library key={user.id} user={user} onSignedOut={onSignedOut} />
 }

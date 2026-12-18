@@ -11,6 +11,7 @@
     "preview": "vite preview",
     "test": "node --test",
     "setup-owner": "node --env-file-if-exists=.env server/src/setup-owner.js",
+    "setup-judge": "node --env-file-if-exists=.env server/src/setup-owner.js --judge",
     "start": "node --env-file-if-exists=.env server/src/index.js"
   },
   "dependencies": {
