@@ -26,6 +26,14 @@ Generate a signing secret in your terminal and copy it into `.env`.
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
+## Deploy to Vercel
+
+1. Set the Vercel project’s Root Directory to the repository root. The root `vercel.json` configures the Vite build and routes `/api/*` to the Express function.
+2. Set `MONGODB_URI`, `BETTER_AUTH_SECRET`, and `SKILL_VAULT_OWNER_EMAIL` in the Vercel environment you are deploying to. Set `SKILL_VAULT_JUDGE_EMAIL` if you need judge access.
+3. Set `BETTER_AUTH_URL` to the HTTPS origin you will open in your browser, such as `https://your-project.vercel.app`. Use the appropriate origin for each deployment environment.
+4. If the owner or judge account still needs to be created, run the corresponding setup command locally with `.env` pointing to the same Atlas database and using the same account email as the deployment.
+5. Deploy the updated code and open `/api/health` on the deployment. It should return `{"status":"ok"}`. Then open the homepage and sign in.
+
 ## Judge access
 
 1. Set `SKILL_VAULT_JUDGE_EMAIL` in `.env`.

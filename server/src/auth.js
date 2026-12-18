@@ -8,7 +8,7 @@ export function readAuthSettings(port) {
   const secret = process.env.BETTER_AUTH_SECRET?.trim()
   const ownerEmail = process.env.SKILL_VAULT_OWNER_EMAIL?.trim().toLowerCase()
   const judgeEmail = process.env.SKILL_VAULT_JUDGE_EMAIL?.trim().toLowerCase() || undefined
-  const baseURL = process.env.BETTER_AUTH_URL ?? `http://127.0.0.1:${port}`
+  const baseURL = process.env.BETTER_AUTH_URL ?? (port === undefined ? '' : `http://127.0.0.1:${port}`)
 
   if (!secret || secret.length < 32) {
     throw new Error('Set BETTER_AUTH_SECRET to a random value of at least 32 characters.')
