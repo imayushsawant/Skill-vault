@@ -12,6 +12,7 @@ import { createSkillModel } from '../src/models/skill.js'
 
 const testUri = process.env.TEST_MONGODB_URI
 const owner = { name: 'Test Owner', email: 'owner@example.test', password: 'test-owner-password' }
+const judge = { name: 'Test Judge', email: 'judge@example.test', password: 'test-judge-password' }
 const other = { name: 'Other User', email: 'other@example.test', password: 'test-other-password' }
 const markdown = '\uFEFF---\r\nname: Fixture skill\r\ndescription: Fixture description\r\n---\r\n# Search for [literal]*\r\n  Preserve spaces. \r\n'
 const repo = { githubId: '35001', fullName: 'example/skills', url: 'https://github.com/example/skills', defaultBranch: 'main' }
@@ -44,7 +45,7 @@ function requester(origin) {
   }
 }
 
-test('owner skills persist through the HTTP API and GitHub imports skip saved repository paths', {
+test('skills and GitHub imports persist separately for the owner and judge', {
   skip: !testUri && 'Set TEST_MONGODB_URI to run with an isolated MongoDB database.',
   timeout: 60_000,
 }, async () => {
@@ -57,17 +58,18 @@ test('owner skills persist through the HTTP API and GitHub imports skip saved re
 
     const origin = `http://127.0.0.1:${server.address().port}`
     const secret = randomBytes(32).toString('hex')
-    const settings = { baseURL: origin, secret, ownerEmail: owner.email }
+    const settings = { baseURL: origin, secret, ownerEmail: owner.email, judgeEmail: judge.email }
     const auth = createAuth(mongodbAdapter(connection.db), settings)
-    const provisioner = createAuth(mongodbAdapter(connection.db), settings, { provisionOwner: true })
-    const outsider = createAuth(mongodbAdapter(connection.db), { ...settings, ownerEmail: other.email }, { provisionOwner: true })
+    const provisioner = createAuth(mongodbAdapter(connection.db), settings, { provisionAccount: true })
+    const outsider = createAuth(mongodbAdapter(connection.db), { ...settings, ownerEmail: other.email }, { provisionAccount: true })
     const Skill = createSkillModel(connection)
     const Repository = createRepositoryModel(connection)
     await connection.db.collection('user').createIndex({ email: 1 }, { unique: true, name: 'user_email_uidx' })
     await Promise.all([Skill.init(), Repository.init()])
     await provisioner.api.signUpEmail({ body: owner })
+    await provisioner.api.signUpEmail({ body: judge })
     await outsider.api.signUpEmail({ body: other })
-    server.on('request', createApp({ auth, ownerEmail: owner.email, Skill, Repository, importSecret: secret, github }))
+    server.on('request', createApp({ auth, ownerEmail: owner.email, judgeEmail: judge.email, Skill, Repository, importSecret: secret, github }))
     const send = requester(origin)
 
     await send('GET', '/skills', 401)
@@ -75,6 +77,8 @@ test('owner skills persist through the HTTP API and GitHub imports skip saved re
     const signIn = await send('POST', '/auth/sign-in/email', 200, { body: { email: owner.email, password: owner.password } })
     assert.ok(signIn.cookie)
     const cookie = signIn.cookie
+    const { cookie: judgeCookie } = await send('POST', '/auth/sign-in/email', 200, { body: { email: judge.email, password: judge.password } })
+    assert.ok(judgeCookie)
 
     const foreign = await outsider.api.signInEmail({ body: { email: other.email, password: other.password }, returnHeaders: true })
     const otherCookie = sessionCookies(foreign.headers)
@@ -88,6 +92,14 @@ test('owner skills persist through the HTTP API and GitHub imports skip saved re
     assert.equal(retrieved.markdown, markdown)
     assert.equal(retrieved.sourceUrl, sourceUrl)
     assert.equal(retrieved.repositoryUrl, repo.url)
+
+    const { data: judgeLibrary } = await send('GET', '/skills', 200, { cookie: judgeCookie })
+    assert.deepEqual(judgeLibrary, { skills: [], categories: [] })
+    await send('GET', `/skills/${created.id}`, 404, { cookie: judgeCookie })
+    await send('PATCH', `/skills/${created.id}`, 404, { cookie: judgeCookie, body: { name: 'Cross-account edit' } })
+    await send('DELETE', `/skills/${created.id}`, 404, { cookie: judgeCookie })
+    const { data: judgeSkill } = await send('POST', '/skills', 201, { cookie: judgeCookie, body: { name: 'Judge skill', category: 'Private', markdown } })
+    await send('GET', `/skills/${judgeSkill.id}`, 404, { cookie })
 
     const another = await send('POST', '/skills', 201, { cookie, body: { name: 'Second', category: 'frontend', markdown: 'Different instructions', sourceUrl } })
     assert.equal(another.data.repositoryUrl, null)
@@ -122,6 +134,13 @@ test('owner skills persist through the HTTP API and GitHub imports skip saved re
     const { data: repeated } = await send('POST', '/imports/github/save', 200, { cookie, body: { skills: inputs } })
     assert.deepEqual(repeated.results.map(({ status }) => status), ['skipped', 'skipped'])
     assert.equal((await Skill.findById(stored[0].id)).name, 'My local edit')
+
+    await send('POST', '/imports/github/preview', 400, { cookie: judgeCookie, body: inputs[0] })
+    const { data: judgeScan } = await send('POST', '/imports/github/scan', 200, { cookie: judgeCookie, body: { repositoryUrl: repo.url } })
+    assert.deepEqual(judgeScan.files.map(({ alreadySaved }) => alreadySaved), [false, false])
+    const { data: judgeImport } = await send('POST', '/imports/github/save', 200, { cookie: judgeCookie, body: { skills: [{ token: judgeScan.files[0].token }] } })
+    assert.equal(judgeImport.results[0].status, 'imported')
+    assert.equal(await Repository.countDocuments(), 2)
 
     await send('DELETE', `/skills/${created.id}`, 204, { cookie })
     await send('GET', `/skills/${created.id}`, 404, { cookie })

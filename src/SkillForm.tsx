@@ -1,17 +1,18 @@
 import { useId, useState } from 'react'
 import type { ClipboardEvent, FormEvent } from 'react'
-import { api, ApiError, errorMessage, statusLabels } from './api'
-import type { Skill, SkillStatus } from './api'
+import { ApiError, errorMessage, statusLabels } from './api'
+import type { Skill, SkillStatus, VaultApi } from './api'
 import { applyEditorChange, editorText, maxMarkdownBytes, readMarkdownFile, replaceMarkdownRange } from './markdown'
 
 type Props = {
+  vaultApi: Pick<VaultApi, 'save'>
   skill?: Skill
   choices: string[]
   onSaved: (skill: Skill) => void
   onCancel: () => void
 }
 
-export function SkillForm({ skill, choices, onSaved, onCancel }: Props) {
+export function SkillForm({ vaultApi, skill, choices, onSaved, onCancel }: Props) {
   const categoryList = useId()
   const [name, setName] = useState(skill?.name ?? '')
   const [description, setDescription] = useState(skill?.description ?? '')
@@ -63,7 +64,7 @@ export function SkillForm({ skill, choices, onSaved, onCancel }: Props) {
 
     setBusy(true)
     try {
-      const saved = await api.save({
+      const saved = await vaultApi.save({
         name, description, category, status, markdown,
         tags: tags.split(',').map((tag) => tag.trim()).filter(Boolean),
         sourceUrl: sourceUrl.trim() || null,

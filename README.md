@@ -1,6 +1,6 @@
 # Skill Vault
 
-Skill Vault is a local, single-owner library for AI agent skills. Paste instructions, import a Markdown file, or choose skills from a public GitHub repository. MongoDB stores the original Markdown alongside the skill details.
+Skill Vault is a local library for AI agent skills. Paste instructions, import a Markdown file, or choose skills from a public GitHub repository. MongoDB stores the original Markdown alongside the skill details.
 
 ## Setup
 
@@ -18,12 +18,21 @@ You need Node.js 24 with npm and a running MongoDB instance. The app and API run
 | `BETTER_AUTH_URL` | The same origin you open in the browser, such as `http://127.0.0.1:3000`. Match the configured port. |
 | `BETTER_AUTH_SECRET` | A random signing secret of at least 32 characters. |
 | `SKILL_VAULT_OWNER_EMAIL` | The email address of the owner account. |
+| `SKILL_VAULT_JUDGE_EMAIL` | Optional second account email for judging. Use a different address from the owner's. |
 
 Generate a signing secret in your terminal and copy it into `.env`.
 
 ```sh
 node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
+
+## Judge access
+
+1. Set `SKILL_VAULT_JUDGE_EMAIL` in `.env`.
+2. Run `npm run setup-judge` in an interactive terminal and choose a separate password for the judge.
+3. Restart the app with `npm start` to load the new email. The judge signs in through the same page and starts with an empty library. Use separate browser profiles if both accounts need to stay signed in on the same machine.
+
+Each account can access only the skills and GitHub imports it saves. To disable judge access, clear `SKILL_VAULT_JUDGE_EMAIL` and restart the app.
 
 ## Save and reuse skills
 

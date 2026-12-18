@@ -27,6 +27,7 @@ const auth = createAuth(mongodbAdapter(connection.db), settings)
 const app = createApp({
   auth,
   ownerEmail: settings.ownerEmail,
+  judgeEmail: settings.judgeEmail,
   Skill: createSkillModel(connection),
   Repository: createRepositoryModel(connection),
   importSecret: settings.secret,
