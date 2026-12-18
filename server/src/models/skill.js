@@ -11,6 +11,8 @@ const skillSchema = new Schema({
   tags: { type: [String], default: [] },
   sourceUrl: { type: String, default: null },
   repositoryUrl: { type: String, default: null },
+  repositoryId: { type: Schema.Types.ObjectId, ref: 'Repository' },
+  repositoryPath: String,
   status: { type: String, enum: skillStatuses, default: 'saved' },
 }, {
   timestamps: true,
@@ -27,6 +29,10 @@ const skillSchema = new Schema({
 })
 
 skillSchema.index({ ownerId: 1, updatedAt: -1 })
+skillSchema.index({ ownerId: 1, repositoryId: 1, repositoryPath: 1 }, {
+  unique: true,
+  partialFilterExpression: { repositoryId: { $type: 'objectId' } },
+})
 
 export function createSkillModel(connection) {
   return connection.model('Skill', skillSchema)

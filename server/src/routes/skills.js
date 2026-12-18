@@ -1,16 +1,6 @@
 import express from 'express'
 import { createSkillInput, listSkillsInput, skillIdInput, updateSkillInput } from '../validation/skill.js'
-
-function readInput(schema, value, response) {
-  const result = schema.safeParse(value)
-  if (result.success) return result.data
-
-  response.status(400).json({
-    error: 'The request contains invalid input.',
-    issues: result.error.issues.map(({ path, message }) => ({ field: path.join('.'), message })),
-  })
-  return null
-}
+import { readInput } from '../validation/request.js'
 
 function persistenceFields(input) {
   return input.category === undefined ? input : { ...input, categoryKey: input.category.toLowerCase() }
