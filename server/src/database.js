@@ -7,6 +7,7 @@ export async function connectDatabase() {
   try {
     return await connection.openUri(uri, { serverSelectionTimeoutMS: 5000 })
   } catch {
+    await connection.destroy().catch(() => {})
     throw new Error('Could not connect to MongoDB. Check MONGODB_URI and ensure MongoDB is running.')
   }
 }
