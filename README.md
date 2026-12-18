@@ -36,6 +36,38 @@ For Vercel, use the repository root and set the same app variables in the deploy
 - `npm test` runs the automated tests. Set `TEST_MONGODB_URI` in your terminal to include the HTTP and persistence tests against a disposable test database.
 - `npm run build` checks TypeScript and creates the production bundle.
 
+## How I used Code0
+
+### 1. MERN project initialisation and database integration
+
+**Objective**
+
+Set up a working MERN development environment connected to MongoDB Atlas.
+
+**Code0’s contribution**
+
+Code0 scaffolded the project, implemented the database connection, set up environment variable handling, and wired the backend startup sequence. When its connection check failed, it suggested running the app independently to isolate the issue.
+
+**Independent verification**
+
+I reviewed the backend configuration, checked the MongoDB Atlas IP access list, and ran `npm start` directly in PowerShell outside Code0’s execution environment.
+
+**Outcome**
+
+The backend connected to MongoDB and started on port 3000. That pointed to the earlier execution environment as the likely cause and let me continue with the existing database configuration.
+
+### 2. GitHub skill imports
+
+- Code0 helped me understand GitHub’s Git Trees API and use it to find `SKILL.md` files on a repository’s default branch, including in nested folders.
+- The app fetches individual files when they’re selected for preview or import.
+- I verified the workflow by importing skills from a public repository in the live app.
+
+### 3. Debugging the judge dashboard
+
+- I used Code0 to help investigate why the judge dashboard showed “The request contains invalid input.”
+- The Vercel rewrite added an extra `path` query parameter, which the skills API rejected. Updating the rewrite let the dashboard load the saved imports.
+- I refreshed the live app as the judge and confirmed the imported skills appeared.
+
 ## Screenshots
 
 Screenshots use a local demo account and sample data.
