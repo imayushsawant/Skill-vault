@@ -41,6 +41,7 @@ export function applyEditorChange(markdown: string, next: string) {
 }
 
 export function downloadMarkdown(name: string, markdown: string) {
+  // eslint-disable-next-line no-control-regex -- Filenames cannot contain these ASCII control characters.
   const basename = name.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '-').replace(/[. ]+$/, '') || 'SKILL'
   const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }))
   const link = document.createElement('a')
