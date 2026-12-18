@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { toNodeHandler } from 'better-auth/node'
 import express from 'express'
 import { requireOwner } from './auth.js'
@@ -16,6 +17,8 @@ export function createApp({ auth, ownerEmail, Skill, Repository, importSecret })
   const authorize = requireOwner(auth, ownerEmail)
   app.use('/api/skills', createSkillRouter(Skill, authorize))
   app.use('/api/imports/github', createImportRouter({ Skill, Repository, authorize, secret: importSecret }))
+  app.use('/api', (_request, response) => response.status(404).json({ error: 'API route not found.' }))
+  app.use(express.static(fileURLToPath(new URL('../../dist/', import.meta.url))))
 
   return app
 }
