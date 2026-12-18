@@ -2,6 +2,7 @@ import { mongodbAdapter } from '@better-auth/mongo-adapter'
 import { createApp } from './app.js'
 import { createAuth, readAuthSettings } from './auth.js'
 import { connectDatabase } from './database.js'
+import { createSkillModel } from './models/skill.js'
 
 const host = '127.0.0.1'
 const port = Number(process.env.PORT ?? '3000')
@@ -22,7 +23,7 @@ try {
 }
 
 const auth = createAuth(mongodbAdapter(connection.db), settings)
-const app = createApp({ auth })
+const app = createApp({ auth, ownerEmail: settings.ownerEmail, Skill: createSkillModel(connection) })
 const server = app.listen(port, host, async (error) => {
   if (error) {
     console.error(`Could not listen on ${host}:${port} (${error.code}).`)
