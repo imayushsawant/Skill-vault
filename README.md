@@ -4,6 +4,8 @@ AI agent skills are easy to collect and hard to find again. Skill Vault gives yo
 
 [Open the live demo](https://skill-vault-nine.vercel.app/)
 
+The demo runs on Vercel Hobby with MongoDB Atlas. It uses a temporary Atlas network access rule for the assessment period, and database authentication remains enabled. The demo may become unavailable when the rule expires.
+
 ## Features
 
 - Paste instructions, upload a Markdown file, or import `SKILL.md` files from a public GitHub repository.
