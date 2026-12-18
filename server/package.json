@@ -1,0 +1,10 @@
+{
+  "name": "@skill-vault/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "express": "^5.1.0",
+    "mongodb": "^6.21.0"
+  }
+}
