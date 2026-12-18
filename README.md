@@ -1,75 +1,45 @@
-# React + TypeScript + Vite
+# Skill Vault
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Skill Vault is a local, single-owner library for AI agent skills. Paste instructions, import a Markdown file, or choose skills from a public GitHub repository. MongoDB stores the original Markdown alongside the skill details.
 
-Currently, two official plugins are available:
+## Setup
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+You need Node.js 24 with npm and a running MongoDB instance. The app and API run together on loopback.
 
-## React Compiler
+1. Run `npm install` from the project folder.
+2. Copy `.env.example` to `.env` in the project folder and fill in the settings below.
+3. Run `npm run setup-owner` in an interactive terminal. The script creates the account for `SKILL_VAULT_OWNER_EMAIL` and prompts for its password. Keep `.env` and the password private.
+4. Run `npm run build`, then `npm start`. Open [Skill Vault](http://127.0.0.1:3000) and sign in with the owner email and password. If you changed the port, open the value of `BETTER_AUTH_URL` instead.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+| Setting | Value |
+| --- | --- |
+| `MONGODB_URI` | The MongoDB connection URI, including the app database name. The local default is `mongodb://127.0.0.1:27017/skill-vault`. |
+| `PORT` | Local HTTP port. Defaults to `3000`. |
+| `BETTER_AUTH_URL` | The same origin you open in the browser, such as `http://127.0.0.1:3000`. Match the configured port. |
+| `BETTER_AUTH_SECRET` | A random signing secret of at least 32 characters. |
+| `SKILL_VAULT_OWNER_EMAIL` | The email address of the owner account. |
 
-## Expanding the ESLint configuration
+Generate a signing secret in your terminal and copy it into `.env`.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+## Save and reuse skills
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+- Choose **New skill** to paste Markdown or select **Import .md** to load a local UTF-8 Markdown file. Set a category and status, and optionally add tags and separate links to the original Markdown and GitHub repository.
+- Choose **Import from GitHub**, enter the URL of a public repository, and select **Find skills**. Skill Vault looks for `SKILL.md` on the default branch. Open a result on GitHub, preview its instructions and metadata, or select the files you want and import them. Preview lets you edit the name, description, and category before saving. A file already saved from the same repository path keeps its local edits.
+- Search names, descriptions, tags, or instructions. Filter by category and by **Saved for Later** or **Used**. Open a saved skill to edit or delete it, visit either source link, copy the Markdown, or download it.
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Markdown files are limited to 512 KiB. GitHub scans use the public API and may need to be retried if GitHub rate-limits requests.
 
-```
+## Verification
+
+Run `npm test` for the local tests. To include MongoDB-backed HTTP integration tests, provide `TEST_MONGODB_URI` in the terminal environment, then run `npm test` again. Use a MongoDB instance dedicated to testing. The integration test creates a uniquely named database for its fixtures and drops that database when it finishes. GitHub responses in the integration test come from fixtures.
+
+After `npm run build` and `npm start`, check the app in a browser.
+
+1. Sign in, paste a skill, and save a second skill from a local `.md` file. Assign different categories and mark one **Used**. Search, filter, and reload to confirm both records persist.
+2. Open a skill with both links. Check the destinations and compare **Copy** and **Download** with the original Markdown. Edit a skill, delete it, and confirm it disappears.
+3. Scan a public repository with several `SKILL.md` files, preview one, and import a subset. Confirm the skills share a repository link and have distinct source links. Rescan and confirm a saved file is marked **Already saved**.
+4. At a narrow viewport, use Tab to reach the filters, editor and import actions. Sign out and confirm the sign-in screen returns.
