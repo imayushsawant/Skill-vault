@@ -9,6 +9,8 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "test": "node --test",
+    "setup-owner": "node --env-file-if-exists=.env server/src/setup-owner.js",
     "start": "node --env-file-if-exists=.env server/src/index.js"
   },
   "dependencies": {

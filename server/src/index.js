@@ -1,24 +1,28 @@
-import mongoose from 'mongoose'
+import { mongodbAdapter } from '@better-auth/mongo-adapter'
 import { createApp } from './app.js'
+import { createAuth, readAuthSettings } from './auth.js'
+import { connectDatabase } from './database.js'
 
 const host = '127.0.0.1'
 const port = Number(process.env.PORT ?? '3000')
-const uri = process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/skill-vault'
 
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   console.error('PORT must be an integer between 1 and 65535.')
   process.exit(1)
 }
 
-const connection = mongoose.createConnection()
+let connection
+let settings
 try {
-  await connection.openUri(uri, { serverSelectionTimeoutMS: 5000 })
-} catch {
-  console.error('Could not connect to MongoDB. Check MONGODB_URI and ensure MongoDB is running.')
+  settings = readAuthSettings(port)
+  connection = await connectDatabase()
+} catch (error) {
+  console.error(error.message)
   process.exit(1)
 }
 
-const app = createApp(connection.db)
+const auth = createAuth(mongodbAdapter(connection.db), settings)
+const app = createApp({ auth })
 const server = app.listen(port, host, async (error) => {
   if (error) {
     console.error(`Could not listen on ${host}:${port} (${error.code}).`)
